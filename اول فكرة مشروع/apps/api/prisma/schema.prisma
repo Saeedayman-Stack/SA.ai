@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  plan              String   @default("free")
+  usage_count       Int      @default(0)
+  stripe_customer_id String? @db.VarChar(255)
+  projects          Project[]
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+}
+
+model Project {
+  id           String       @id @default(cuid())
+  user         User         @relation(fields: [user_id], references: [id])
+  user_id      String
+  name         String
+  description  String?
+  is_public    Boolean      @default(false)
+  deployed_url String?
+  files        File[]
+  messages     Message[]
+  deployments  Deployment[]
+  created_at   DateTime     @default(now())
+  updated_at   DateTime     @updatedAt
+}
+
+model File {
+  id         String   @id @default(cuid())
+  project    Project  @relation(fields: [project_id], references: [id])
+  project_id String
+  path       String
+  content    String
+  created_at DateTime @default(now())
+
+  @@unique([project_id, path], name: "project_id_path")
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  project    Project  @relation(fields: [project_id], references: [id])
+  project_id String
+  role       String
+  content    String
+  created_at DateTime @default(now())
+}
+
+model Deployment {
+  id         String   @id @default(cuid())
+  project    Project  @relation(fields: [project_id], references: [id])
+  project_id String
+  status     String
+  url        String?
+  created_at DateTime @default(now())
+}
+
